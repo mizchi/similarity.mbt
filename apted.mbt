@@ -80,7 +80,7 @@ fn compute_edit_distance_recursive(
   } else {
     options.rename_cost
   }
-  if !(node1.children.is_empty()) || !(node2.children.is_empty()) {
+  if !node1.children.is_empty() || !node2.children.is_empty() {
     // Pre-compute child distances into memo
     for child1 in node1.children {
       for child2 in node2.children {

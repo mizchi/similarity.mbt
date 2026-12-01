@@ -143,7 +143,7 @@ fn parse_args() -> Config? {
       }
     } else if arg == "--no-tests" {
       no_tests = true
-    } else if !(arg.has_prefix("-")) {
+    } else if !arg.has_prefix("-") {
       files.push(arg)
     }
     i = i + 1
@@ -177,7 +177,7 @@ async fn discover_files(config : Config) -> Config {
     let files : Array[String] = []
     // Try git ls-files first (respects .gitignore)
     let git_success = find_mbt_files_git(files)
-    if !(git_success) || files.is_empty() {
+    if !git_success || files.is_empty() {
       // Fallback to directory traversal
       find_mbt_files(".", files)
     }
@@ -192,7 +192,7 @@ async fn discover_files(config : Config) -> Config {
       }
       filtered.push(file)
     }
-    Config::{ ..config, files: filtered }
+    Config::{ ..config, files: filtered, }
   } else {
     config
   }
@@ -264,7 +264,7 @@ fn run_worker_mode(file1 : String, file2 : String, threshold : Double) -> Unit {
       }
     }
   }
-  if !(found) {
+  if !found {
     println("NO_MATCHES")
   }
 }
@@ -318,7 +318,7 @@ async fn analyze_multiple_files(config : Config) -> Unit {
     "Comparing \{pairs.length()} file pairs (\{files.length()} files) using \{config.workers} workers...",
   )
   println("")
-  let semaphore = @async.Semaphore(config.workers)
+  let semaphore = @async.Semaphore::new(config.workers)
   let start = @async.now()
   let threshold_str = config.threshold.to_string()
 

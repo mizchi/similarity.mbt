@@ -7,7 +7,7 @@ pub(all) struct FunctionInfo {
 }
 
 ///|
-pub impl Show for FunctionInfo with output(self, logger) {
+pub impl Show for FunctionInfo with fn output(self, logger) {
   logger.write_string("FunctionInfo(")
   logger.write_string(self.name)
   logger.write_string(", lines=")
@@ -24,7 +24,7 @@ priv struct IdGenerator {
 
 ///|
 fn IdGenerator::new() -> IdGenerator {
-  { next_id: 0 }
+  { next_id: 0, }
 }
 
 ///|
@@ -207,12 +207,22 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
       TreeNode::new("Constant", label, id_gen.next())
     }
     MultilineString(..) => TreeNode::new("MultilineString", "", id_gen.next())
-    Interp(elems~, ..) => {
-      let node = TreeNode::new("Interp", "", id_gen.next())
+    Interp(elems~, ..) | BytesInterp(elems~, ..) => {
+      let label = if expr is BytesInterp(..) { "BytesInterp" } else { "Interp" }
+      let node = TreeNode::new(label, "", id_gen.next())
       for elem in elems {
         match elem {
           Expr(expr~, ..) => node.add_child(expr_to_tree(expr, id_gen))
-          _ => ()
+          Source({ source, .. }) => {
+            let { tokens, .. } = @lexer.tokens_from_string(
+              source,
+              is_interpolation=true,
+              comment=false,
+            )
+            let (expr, _) = @handrolled_parser.parse_expr(tokens)
+            node.add_child(expr_to_tree(expr, id_gen))
+          }
+          Literal(..) => ()
         }
       }
       node
@@ -272,12 +282,18 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
       node
     }
     RegexMatch(expr~, ..) => {
-      let node = TreeNode::new("RegexMatch", "", id_gen.next())
+      let node = TreeNode::new("IsLexMatch", "", id_gen.next())
       node.add_child(expr_to_tree(expr, id_gen))
       node
     }
     Defer(expr~, body~, ..) => {
       let node = TreeNode::new("Defer", "", id_gen.next())
+      node.add_child(expr_to_tree(expr, id_gen))
+      node.add_child(expr_to_tree(body, id_gen))
+      node
+    }
+    ErrDefer(expr~, body~, ..) => {
+      let node = TreeNode::new("ErrDefer", "", id_gen.next())
       node.add_child(expr_to_tree(expr, id_gen))
       node.add_child(expr_to_tree(body, id_gen))
       node
@@ -366,7 +382,7 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
       }
       node
     }
-    LexMatch(expr~, cases~, ..) => {
+    LexScan(expr~, cases~, ..) => {
       let node = TreeNode::new("LexMatch", "", id_gen.next())
       node.add_child(expr_to_tree(expr, id_gen))
       for case in cases {
@@ -380,73 +396,9 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
       node.add_child(expr_to_tree(body, id_gen))
       node
     }
-    ListComprehension(guard_~, body~, ..) => {
-      let node = TreeNode::new("ListComprehension", "", id_gen.next())
-      match guard_ {
-        Some(g) => node.add_child(expr_to_tree(g, id_gen))
-        None => ()
-      }
-      node.add_child(expr_to_tree(body, id_gen))
-      node
-    }
-    BytesInterp(elems~, ..) => {
-      let node = TreeNode::new("BytesInterp", "", id_gen.next())
-      for elem in elems {
-        match elem {
-          Expr(expr~, ..) => node.add_child(expr_to_tree(expr, id_gen))
-          _ => ()
-        }
-      }
-      node
-    }
-    LabelledBlock(body~, ..) => {
-      let node = TreeNode::new("LabelledBlock", "", id_gen.next())
-      node.add_child(expr_to_tree(body, id_gen))
-      node
-    }
-    LexScan(expr~, cases~, ..) => {
-      let node = TreeNode::new("LexScan", "", id_gen.next())
-      node.add_child(expr_to_tree(expr, id_gen))
-      for case in cases {
-        node.add_child(expr_to_tree(case.body, id_gen))
-      }
-      node
-    }
-    RevPipe(lhs~, rhs~, ..) => {
-      let node = TreeNode::new("RevPipe", "", id_gen.next())
-      node.add_child(expr_to_tree(lhs, id_gen))
-      node.add_child(expr_to_tree(rhs, id_gen))
-      node
-    }
-    Quantifier(body~, ..) => {
-      let node = TreeNode::new("Quantifier", "", id_gen.next())
-      node.add_child(expr_to_tree(body, id_gen))
-      node
-    }
-    Implies(lhs~, rhs~, ..) => {
-      let node = TreeNode::new("Implies", "", id_gen.next())
-      node.add_child(expr_to_tree(lhs, id_gen))
-      node.add_child(expr_to_tree(rhs, id_gen))
-      node
-    }
-    ProofAssert(expr~, ..) => {
-      let node = TreeNode::new("ProofAssert", "", id_gen.next())
-      node.add_child(expr_to_tree(expr, id_gen))
-      node
-    }
-    ProofLet(expr~, ..) => {
-      let node = TreeNode::new("ProofLet", "", id_gen.next())
-      node.add_child(expr_to_tree(expr, id_gen))
-      node
-    }
-    TemplateWriting(expr~, template~, ..) => {
-      let node = TreeNode::new("TemplateWriting", "", id_gen.next())
-      node.add_child(expr_to_tree(expr, id_gen))
-      node.add_child(expr_to_tree(template, id_gen))
-      node
-    }
-    Pipe(lhs~, rhs~, ..) => {
-      let node = TreeNode::new("Pipe", "", id_gen.next())
+    Pipe(lhs~, rhs~, ..) | RevPipe(lhs~, rhs~, ..) => {
+      let label = if expr is RevPipe(..) { "RevPipe" } else { "Pipe" }
+      let node = TreeNode::new(label, "", id_gen.next())
       node.add_child(expr_to_tree(lhs, id_gen))
       node.add_child(expr_to_tree(rhs, id_gen))
       node
@@ -507,9 +459,15 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
       }
       node
     }
-    ForEach(expr~, body~, else_block~, ..) => {
+    ForEach(expr~, init~, continue_block~, body~, else_block~, ..) => {
       let node = TreeNode::new("ForEach", "", id_gen.next())
       node.add_child(expr_to_tree(expr, id_gen))
+      for (_, expr) in init {
+        node.add_child(expr_to_tree(expr, id_gen))
+      }
+      for (_, expr) in continue_block {
+        node.add_child(expr_to_tree(expr, id_gen))
+      }
       node.add_child(expr_to_tree(body, id_gen))
       match else_block {
         Some(e) => node.add_child(expr_to_tree(e, id_gen))
@@ -549,6 +507,63 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
       node.add_child(expr_to_tree(expr, id_gen))
       node
     }
+    LabelledBlock(body~, ..) => {
+      let node = TreeNode::new("LabelledBlock", "", id_gen.next())
+      node.add_child(expr_to_tree(body, id_gen))
+      node
+    }
+    Quantifier(body~, ..) => {
+      let node = TreeNode::new("Quantifier", "", id_gen.next())
+      node.add_child(expr_to_tree(body, id_gen))
+      node
+    }
+    Implies(lhs~, rhs~, ..) => {
+      let node = TreeNode::new("Implies", "", id_gen.next())
+      node.add_child(expr_to_tree(lhs, id_gen))
+      node.add_child(expr_to_tree(rhs, id_gen))
+      node
+    }
+    ProofAssert(expr~, ..) | ProofLet(expr~, ..) => {
+      let node = TreeNode::new("Proof", "", id_gen.next())
+      node.add_child(expr_to_tree(expr, id_gen))
+      node
+    }
+    TemplateWriting(expr~, template~, ..) => {
+      let node = TreeNode::new("TemplateWriting", "", id_gen.next())
+      node.add_child(expr_to_tree(expr, id_gen))
+      node.add_child(expr_to_tree(template, id_gen))
+      node
+    }
+    ListComprehension(kind~, guard_~, body~, ..) => {
+      let node = TreeNode::new("ListComprehension", "", id_gen.next())
+      match kind {
+        Foreach(expr~, init~, continue_block~, ..) => {
+          node.add_child(expr_to_tree(expr, id_gen))
+          for (_, expr) in init {
+            node.add_child(expr_to_tree(expr, id_gen))
+          }
+          for (_, expr) in continue_block {
+            node.add_child(expr_to_tree(expr, id_gen))
+          }
+        }
+        For(binders~, condition~, continue_block~, ..) => {
+          for (_, expr) in binders {
+            node.add_child(expr_to_tree(expr, id_gen))
+          }
+          if condition is Some(expr) {
+            node.add_child(expr_to_tree(expr, id_gen))
+          }
+          for (_, expr) in continue_block {
+            node.add_child(expr_to_tree(expr, id_gen))
+          }
+        }
+      }
+      if guard_ is Some(expr) {
+        node.add_child(expr_to_tree(expr, id_gen))
+      }
+      node.add_child(expr_to_tree(body, id_gen))
+      node
+    }
     StaticAssert(body~, ..) => {
       let node = TreeNode::new("StaticAssert", "", id_gen.next())
       node.add_child(expr_to_tree(body, id_gen))
@@ -556,3 +571,6 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
     }
   }
 }
+
+///|
+pub extend FunctionInfo with Show::{to_string, output}
