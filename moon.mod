@@ -1,6 +1,6 @@
 name = "mizchi/similarity"
 
-version = "0.2.2"
+version = "0.2.3"
 
 import {
   "moonbitlang/parser@0.4.9",
