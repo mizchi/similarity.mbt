@@ -21,8 +21,8 @@ let ignore_dirs : Array[String] = [
 ///|
 struct Config {
   threshold : Double
-  workers : Int
-  min_lines : Int
+  workers : Int32
+  min_lines : Int32
   files : Array[String]
   no_tests : Bool
 }
@@ -57,7 +57,7 @@ async fn run_worker(
   file1 : String,
   file2 : String,
   threshold_str : String,
-) -> (Int, String, String) {
+) -> (Int32, String, String) {
   let (exit_code, stdout, stderr) = @process.collect_output(self_path, [
     "--internal-worker", file1, file2, threshold_str,
   ])
@@ -274,7 +274,7 @@ fn run_worker_mode(file1 : String, file2 : String, threshold : Double) -> Unit {
 fn analyze_single_file(
   file : String,
   threshold : Double,
-  min_lines : Int,
+  min_lines : Int32,
 ) -> Unit {
   let source = @fs.read_file_to_string(file) catch {
     e => {
@@ -318,12 +318,12 @@ async fn analyze_multiple_files(config : Config) -> Unit {
     "Comparing \{pairs.length()} file pairs (\{files.length()} files) using \{config.workers} workers...",
   )
   println("")
-  let semaphore = @async.Semaphore::new(config.workers)
+  let semaphore = @async.Semaphore(config.workers)
   let start = @async.now()
   let threshold_str = config.threshold.to_string()
 
   // Run workers in parallel with semaphore limiting concurrency
-  let results : Array[(Int, String, String)] = @async.with_task_group(async fn(
+  let results : Array[(Int32, String, String)] = @async.with_task_group(async fn(
     group,
   ) {
     let tasks = pairs.map(fn(pair) {
@@ -334,7 +334,7 @@ async fn analyze_multiple_files(config : Config) -> Unit {
         run_worker(self_path, file1, file2, threshold_str)
       })
     })
-    let results : Array[(Int, String, String)] = []
+    let results : Array[(Int32, String, String)] = []
     for task in tasks {
       results.push(task.wait())
     }

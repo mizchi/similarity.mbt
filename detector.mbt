@@ -25,7 +25,7 @@ pub impl Show for SimilarityResult with fn output(self, logger) {
 ///|
 pub(all) struct DetectorOptions {
   threshold : Double
-  min_lines : Int
+  min_lines : Int32
   size_penalty : Bool
 }
 

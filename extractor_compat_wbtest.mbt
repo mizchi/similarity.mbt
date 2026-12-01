@@ -71,3 +71,16 @@ test "modern comprehensions keep iterator guard and body expressions" {
   assert_eq(nodes[0].children.length(), 3)
   assert_eq(find_nodes(nodes[0], "Infix").length(), 2)
 }
+
+///|
+test "byte regex and text regex literals have distinct tree nodes" {
+  let source =
+    #|fn patterns() {
+    #|  let _ = re"[a-z]+"
+    #|  let _ = reb"[a-z]+"
+    #|}
+  let functions = extract_checked(source)
+  assert_eq(functions.length(), 1)
+  let constants = find_nodes(functions[0].tree, "Constant")
+  assert_eq(constants.map(fn(node) { node.value }), ["Regex", "BytesRegex"])
+}

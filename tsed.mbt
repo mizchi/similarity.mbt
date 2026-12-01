@@ -1,8 +1,8 @@
 ///|
 pub(all) struct TSEDOptions {
   apted_options : APTEDOptions
-  min_lines : Int
-  min_tokens : Int?
+  min_lines : Int32
+  min_tokens : Int32?
   size_penalty : Bool
 }
 

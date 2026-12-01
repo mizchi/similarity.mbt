@@ -3,12 +3,12 @@ pub(all) struct TreeNode {
   mut label : String
   value : String
   mut children : Array[TreeNode]
-  id : Int
-  mut cached_size : Int // -1 means not cached
+  id : Int32
+  mut cached_size : Int32 // -1 means not cached
 }
 
 ///|
-pub fn TreeNode::new(label : String, value : String, id : Int) -> TreeNode {
+pub fn TreeNode::new(label : String, value : String, id : Int32) -> TreeNode {
   { label, value, children: [], id, cached_size: -1, }
 }
 
@@ -19,7 +19,7 @@ pub fn TreeNode::add_child(self : TreeNode, child : TreeNode) -> Unit {
 }
 
 ///|
-pub fn TreeNode::get_subtree_size(self : TreeNode) -> Int {
+pub fn TreeNode::get_subtree_size(self : TreeNode) -> Int32 {
   if self.cached_size >= 0 {
     return self.cached_size
   }

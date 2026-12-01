@@ -27,7 +27,7 @@ pub fn compute_edit_distance(
 }
 
 ///|
-fn memo_key(id1 : Int, id2 : Int) -> Int64 {
+fn memo_key(id1 : Int32, id2 : Int32) -> Int64 {
   // Pack two 32-bit ints into one 64-bit int
   (id1.to_int64() << 32) | (id2.to_int64() & 0xFFFFFFFFL)
 }
