@@ -58,8 +58,8 @@ fn load_worklist() -> Array[String]? {
 ///|
 fn select_files(
   files : Array[String],
-  worker_id : Int,
-  worker_total : Int,
+  worker_id : Int32,
+  worker_total : Int32,
 ) -> Array[String] {
   if worker_total <= 1 {
     return files
@@ -80,7 +80,7 @@ fn select_files(
 }
 
 ///|
-pub fn run(worker_id : Int, worker_total : Int) -> Unit {
+pub fn run(worker_id : Int32, worker_total : Int32) -> Unit {
   let files = match load_worklist() {
     Some(list) => select_files(list, worker_id, worker_total)
     None => {

@@ -25,15 +25,15 @@ pub fn APTEDOptions::default() -> Self
 
 pub(all) struct DetectorOptions {
   threshold : Double
-  min_lines : Int
+  min_lines : Int32
   size_penalty : Bool
 }
 pub fn DetectorOptions::default() -> Self
 
 pub(all) struct FunctionInfo {
   name : String
-  start_line : Int
-  end_line : Int
+  start_line : Int32
+  end_line : Int32
   tree : TreeNode
 }
 pub fn FunctionInfo::output(Self, &Logger) -> Unit
@@ -52,8 +52,8 @@ pub impl Show for SimilarityResult
 
 pub(all) struct TSEDOptions {
   apted_options : APTEDOptions
-  min_lines : Int
-  min_tokens : Int?
+  min_lines : Int32
+  min_tokens : Int32?
   size_penalty : Bool
 }
 pub fn TSEDOptions::default() -> Self
@@ -62,13 +62,13 @@ pub(all) struct TreeNode {
   mut label : String
   value : String
   mut children : Array[TreeNode]
-  id : Int
-  mut cached_size : Int
+  id : Int32
+  mut cached_size : Int32
 }
 pub fn TreeNode::add_child(Self, Self) -> Unit
 pub fn TreeNode::finalize_labels(Self) -> Unit
-pub fn TreeNode::get_subtree_size(Self) -> Int
-pub fn TreeNode::new(String, String, Int) -> Self
+pub fn TreeNode::get_subtree_size(Self) -> Int32
+pub fn TreeNode::new(String, String, Int32) -> Self
 pub fn TreeNode::output(Self, &Logger) -> Unit
 pub fn TreeNode::to_string(Self) -> String
 pub impl Show for TreeNode

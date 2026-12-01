@@ -1,8 +1,8 @@
 ///|
 pub(all) struct FunctionInfo {
   name : String
-  start_line : Int
-  end_line : Int
+  start_line : Int32
+  end_line : Int32
   tree : TreeNode
 }
 
@@ -19,7 +19,7 @@ pub impl Show for FunctionInfo with fn output(self, logger) {
 
 ///|
 priv struct IdGenerator {
-  mut next_id : Int
+  mut next_id : Int32
 }
 
 ///|
@@ -28,7 +28,7 @@ fn IdGenerator::new() -> IdGenerator {
 }
 
 ///|
-fn IdGenerator::next(self : IdGenerator) -> Int {
+fn IdGenerator::next(self : IdGenerator) -> Int32 {
   let id = self.next_id
   self.next_id = self.next_id + 1
   id
@@ -203,6 +203,7 @@ fn expr_to_tree(expr : @syntax.Expr, id_gen : IdGenerator) -> TreeNode {
         String(_) => "String"
         BigInt(_) => "BigInt"
         Regex(_) => "Regex"
+        BytesRegex(_) => "BytesRegex"
       }
       TreeNode::new("Constant", label, id_gen.next())
     }

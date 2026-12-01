@@ -3,10 +3,10 @@ name = "mizchi/similarity"
 version = "0.2.2"
 
 import {
-  "moonbitlang/parser@0.4.3",
-  "moonbitlang/x@0.5.5",
-  "moonbitlang/async@0.22.4",
-  "moonbitlang/lexer@0.4.2",
+  "moonbitlang/parser@0.4.9",
+  "moonbitlang/x@0.5.9",
+  "moonbitlang/async@0.22.11",
+  "moonbitlang/lexer@0.4.5",
 }
 
 readme = "README.mbt.md"
